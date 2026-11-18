@@ -42,13 +42,13 @@ on:
 
 # Token del workflow in sola lettura, dichiarato qui e non lasciato al default
 # del repo (oggi "read", ma è un'impostazione che si cambia da un'altra parte).
-# Nessun job scrive su GitHub: checkout e Sonar leggono, il deploy è di Vercel.
+# Nessun job scrive su GitHub: il checkout legge, il deploy è di Vercel.
 # Con main non enforced e il deploy a ogni merge, un'action compromessa con un
 # token in scrittura arriverebbe in produzione (review 07/10, O13).
 permissions:
   contents: read
 
-# Un push nuovo sulla stessa PR cancella il run vecchio: né `gate` né `sonar`
+# Un push nuovo sulla stessa PR cancella il run vecchio: `gate`
 # servono su un commit già superato, e i minuti di Actions sono una quota
 # condivisa dell'account (2.000 al mese). Il gruppo è il numero della PR.
 # Sul push a `main` non c'è PR: il gruppo diventa lo sha del commit, unico per
@@ -135,42 +135,3 @@ jobs:
       #    i prezzi del cliente.
       - name: Verifica conteggio
         run: node scripts/verifica-conteggio-ci.mjs vitest-report.json
-
-  # Analisi SonarQube Cloud. Job SEPARATO e non un flag sul run di `gate`: il
-  # conteggio asserito lassù resta intoccato da `--coverage`, e Sonar parte solo
-  # se il gate è verde.
-  #
-  # Niente build qui: `bundleMarkers.test.ts` si auto-skippa senza `dist/`, ed è
-  # atteso — guarda il bundle, non la logica di src, quindi non sposta la
-  # coverage. Le golden restano skippate come in `gate`: la coverage è quella
-  # misurabile su clone pulito.
-  sonar:
-    needs: gate
-    # Le PR di Dependabot non vedono i secret di Actions: senza `SONAR_TOKEN` lo
-    # step di analisi fallirebbe sempre. Un bump di action non ha nulla da dire a Sonar.
-    if: github.actor != 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      # Storia completa: Sonar usa il blame per distinguere il codice nuovo
-      # (New Code = reference branch main).
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version-file: .nvmrc
-
-      - name: Installa (dal lock, esatto)
-        run: npm ci
-
-      # Il reporter da CLI SOSTITUISCE quelli della config: `lcov` scrive il file
-      # per Sonar, `text-summary` stampa la % nel log per confrontarla col run.
-      - name: Test con coverage
-        run: npx vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text-summary
-
-      - name: Analisi SonarQube Cloud
-        uses: SonarSource/sonarqube-scan-action@d209202bc7d53ff1cc128f7f907dac145c9d6ae9 # v8.3.0
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

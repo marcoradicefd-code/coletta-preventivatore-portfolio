@@ -573,8 +573,11 @@ const ATTESO = {
   // vitest. Sintetici: girano anche in CI. Misurato con le fixture
   // parcheggiate. 1567 + 73 = 1640 totali; 1538 + 73 = 1611 passati; i 29
   // skipped non si muovono.
-  numTotalTests: 1640,
-  numPassedTests: 1611,
+  // −87 nella copia portfolio: tolto `guardGit.test.ts` (79 casi + 8 it), che
+  // testa `.claude/hooks/guard-git.mjs`, fuori dal repo pubblico. 1640 − 87 =
+  // 1553 totali; 1611 − 87 = 1524 passati; i 29 skipped non si muovono.
+  numTotalTests: 1553,
+  numPassedTests: 1524,
   numFailedTests: 0,
   /** Le suite golden senza fixture. Vedi il commento sopra prima di cambiarlo. */
   numPendingTests: 29,
